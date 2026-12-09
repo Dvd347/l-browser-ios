@@ -1,0 +1,10 @@
+name: Linux sanity
+on:
+  push:
+    paths:
+      - '.github/workflows/linux-test.yml'
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a && echo LINUX_OK
