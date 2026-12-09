@@ -13,12 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build unsigned app
+        shell: bash
         run: |
+          set -o pipefail
           xcodebuild -project LBrowser.xcodeproj -scheme LBrowser \
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            SYMROOT="$PWD/build" build
+            SYMROOT="$PWD/build" build 2>&1 | tee build.log
       - name: Package IPA
         run: |
           mkdir -p Payload
@@ -38,4 +40,16 @@ jobs:
           git config user.email "actions@github.com"
           git add dist/L-unsigned.ipa
           git commit -m "ci: add unsigned ipa" || exit 0
+          git push https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git HEAD:main
+      - name: Commit build log on failure
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          tail -c 200000 build.log > dist/build.log || echo "no build.log" > dist/build.log
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add dist/build.log
+          git commit -m "ci: build log" || exit 0
           git push https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git HEAD:main
